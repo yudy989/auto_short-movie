@@ -1,0 +1,52 @@
+# ============================================================
+# ショート動画自動生成システム 設定ファイル
+# 対象チャンネル: Shikisai / 起業家インタビュー動画
+# ============================================================
+
+# --- Whisper ---
+whisper_model: "large-v3"   # large-v3 / medium / small
+
+# --- フィラーカット ---
+silence_threshold_sec: 0.4   # これ以上の無音をカット
+silence_padding_sec: 0.05    # カット前後に残す余白
+silence_noise_db: -30        # 無音とみなす音量閾値 (dB)
+
+# --- テロップ（発話） ---
+caption_max_lines: 2
+caption_max_chars_per_line: 17
+caption_font: "Noto Sans CJK JP"   # システムにインストールされたフォント名
+caption_fontsize: 72
+caption_outline_width: 4           # 縁取り幅 (px)
+caption_position: "bottom_center"  # bottom_center / center
+caption_margin_sec: 0.05           # 字幕表示の前後マージン
+
+# --- タイトルテロップ（Phase 2） ---
+title_caption_display_sec: 4.0    # 表示時間
+title_caption_align: "left"        # left / center
+# 上段: 黄背景(#FFFF00) + 黒文字(#000000) / キャッチコピー最大15文字
+# 下段: 黒背景(#000000) + 白文字(#FFFFFF) / ゲスト名・肩書き最大20文字
+
+# --- ショート候補（Phase 2） ---
+short_min_sec: 40
+short_max_sec: 80
+short_score_threshold: 3
+
+# --- スコアリング配点（Phase 2） ---
+score_strong_claim: 3        # 強い主張・断言
+score_problem_raising: 3     # 問題提起・共感を呼ぶ悩み
+score_surprising: 2          # 意外性・反転
+score_concrete_data: 2       # 具体的な数値・事例
+score_emotion: 1             # 感情の動き
+score_self_contained: 1      # 単体完結性（加点）
+score_context_dependent: -1  # 文脈依存度が高い（減点）
+
+# --- 画面切り替え・ズーム（Phase 3） ---
+zoom_max_ratio: 1.15
+zoom_duration_sec: 0.5
+zoom_trigger_score: 2
+static_frame_max_sec: 10
+
+# --- 縦動画出力 ---
+output_width: 1080
+output_height: 1920
+output_filename_pattern: "{date}_{title}_vertical.mp4"

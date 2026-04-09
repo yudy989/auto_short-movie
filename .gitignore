@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.env
+.venv/
+venv/
+
+# 中間ファイル（gitに含めない）
+temp/
+input/
+output/
+transcripts/
+segments/
+subtitles/
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
