@@ -1,7 +1,10 @@
 """
 音声認識（文字起こし）モジュール
-Whisper（local, large-v3）を使用して日本語音声を文字起こしする。
-タイムコード付き SRT と JSON を出力する。
+faster-whisper（CTranslate2バックエンド）を使用して日本語音声を文字起こしする。
+PyTorch 不要・Intel Mac / Python 3.13 対応。
+
+openai-whisper との互換性:
+  config の whisper_model には同じモデル名（small / medium / large-v3）が使える。
 
 Phase 2 拡張ポイント:
   - 話者区別（diarization）: pyannote.audio 等を併用
@@ -21,7 +24,7 @@ class Transcriber:
         self.config = config
         self.logger = logger
         self.transcripts_dir = Path("transcripts")
-        self.model_name = config.get("whisper_model", "large-v3")
+        self.model_name = config.get("whisper_model", "small")
 
     def transcribe(self, audio_path: Path, video_name: str) -> dict:
         """音声ファイルを文字起こしし、結果を返す。
@@ -48,52 +51,57 @@ class Transcriber:
             }
 
         self.logger.info(
-            f"[Transcriber] 文字起こし開始（Whisper {self.model_name}）: {audio_path.name}"
+            f"[Transcriber] 文字起こし開始（faster-whisper {self.model_name}）: {audio_path.name}"
         )
 
         try:
-            import whisper
+            from faster_whisper import WhisperModel
         except ImportError as e:
             raise ImportError(
-                "openai-whisper がインストールされていません。\n"
-                "  pip install openai-whisper\n"
+                "faster-whisper がインストールされていません。\n"
+                "  pip install faster-whisper\n"
                 "を実行してください。"
             ) from e
 
         self.logger.info(f"[Transcriber] モデルロード中: {self.model_name}")
-        model = whisper.load_model(self.model_name)
-
-        self.logger.info("[Transcriber] 文字起こし処理中（数分かかる場合があります）...")
-        result = model.transcribe(
-            str(audio_path),
-            language="ja",
-            verbose=False,
-            word_timestamps=False,
+        # Intel Mac / CPU 環境向け: device="cpu", compute_type="int8"
+        model = WhisperModel(
+            self.model_name,
+            device="cpu",
+            compute_type="int8",  # CPU では int8 が最速
         )
 
-        raw_segments = result.get("segments", [])
-        self.logger.info(f"[Transcriber] 完了: {len(raw_segments)} セグメント")
+        self.logger.info("[Transcriber] 文字起こし処理中（数分かかる場合があります）...")
+        raw_segments, info = model.transcribe(
+            str(audio_path),
+            language="ja",
+            beam_size=5,
+        )
 
-        segments = [
-            {
-                "id": seg["id"],
-                "start": float(seg["start"]),
-                "end": float(seg["end"]),
-                "text": seg["text"].strip(),
-            }
-            for seg in raw_segments
-        ]
+        # faster-whisper はジェネレータなのでリストに変換
+        segments = []
+        for i, seg in enumerate(raw_segments):
+            segments.append({
+                "id": i,
+                "start": float(seg.start),
+                "end": float(seg.end),
+                "text": seg.text.strip(),
+            })
+
+        self.logger.info(f"[Transcriber] 完了: {len(segments)} セグメント")
 
         # SRT 保存
         self._save_srt(segments, srt_path)
 
         # JSON 保存
+        full_text = "".join(s["text"] for s in segments)
         json_data = {
             "video_name": video_name,
             "timestamp": datetime.now().isoformat(),
             "model": self.model_name,
-            "language": result.get("language", "ja"),
-            "full_text": result.get("text", ""),
+            "language": info.language,
+            "language_probability": round(info.language_probability, 3),
+            "full_text": full_text,
             "segments": segments,
         }
         with open(json_path, "w", encoding="utf-8") as f:
