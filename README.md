@@ -46,32 +46,70 @@ auto_short-movie/
 
 ## セットアップ
 
-### 1. システム依存パッケージ
+### Mac（MacBook Pro 2017 など Intel Mac）
+
+#### 1. Homebrew をインストール（未インストールの場合）
 
 ```bash
-# ffmpeg
-sudo apt-get install ffmpeg
-
-# 日本語フォント（Noto Sans CJK JP）
-sudo apt-get install fonts-noto-cjk
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
 
-### 2. Python パッケージ
+#### 2. ffmpeg をインストール
+
+```bash
+brew install ffmpeg
+```
+
+#### 3. Python パッケージをインストール
+
+```bash
+pip install openai-whisper torch PyYAML
+```
+
+> ヒラギノフォントは Mac 標準搭載のため、追加インストール不要です。
+
+#### 4. 動作確認
+
+```bash
+ffmpeg -version        # ffmpeg が使えるか確認
+python -c "import whisper; print('OK')"
+```
+
+---
+
+### Linux（Ubuntu / Debian）
+
+#### 1. システム依存パッケージ
+
+```bash
+sudo apt-get install ffmpeg fonts-noto-cjk
+```
+
+#### 2. Python パッケージ
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> GPU がある場合は PyTorch の CUDA 版を別途インストールすると Whisper が大幅に速くなります。  
-> → https://pytorch.org/get-started/locally/
-
-### 3. フォント確認
+#### 3. フォント確認
 
 ```bash
 fc-list :lang=ja | grep -i noto
 ```
 
-`Noto Sans CJK JP` が表示されれば OK。`config/config.yaml` の `caption_font` に合わせてください。
+`Noto Sans CJK JP` が表示されれば OK。
+
+---
+
+### Whisper モデルのダウンロードについて
+
+初回実行時に自動でダウンロードされます（ネット接続が必要）。
+
+| モデル | サイズ | 処理速度（CPU目安） | 推奨環境 |
+|--------|--------|--------------------|----|
+| **small**（デフォルト） | 461MB | 30〜60分/1時間動画 | **MacBook Pro 2017** |
+| medium | 1.5GB | 2〜3時間/1時間動画 | Intel Mac / Linux CPU |
+| large-v3 | 3GB | 5〜10時間/1時間動画 | GPU 推奨 / M1〜M3 Mac |
 
 ---
 

@@ -4,7 +4,11 @@
 # ============================================================
 
 # --- Whisper ---
-whisper_model: "large-v3"   # large-v3 / medium / small
+# MacBook Pro 2017 (Intel CPU) 向け: small を推奨
+#   small  : 約461MB / 処理時間 30〜60分/1時間動画 ← 推奨
+#   medium : 約1.5GB / 処理時間 2〜3時間/1時間動画
+#   large-v3: 約3GB  / 処理時間 5〜10時間/1時間動画（CPU では非現実的）
+whisper_model: "small"
 
 # --- フィラーカット ---
 silence_threshold_sec: 0.4   # これ以上の無音をカット
@@ -14,7 +18,8 @@ silence_noise_db: -30        # 無音とみなす音量閾値 (dB)
 # --- テロップ（発話） ---
 caption_max_lines: 2
 caption_max_chars_per_line: 17
-caption_font: "Noto Sans CJK JP"   # システムにインストールされたフォント名
+# Mac 標準搭載フォント（追加インストール不要）
+caption_font: "Hiragino Kaku Gothic ProN"
 caption_fontsize: 72
 caption_outline_width: 4           # 縁取り幅 (px)
 caption_position: "bottom_center"  # bottom_center / center

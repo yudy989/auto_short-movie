@@ -4,6 +4,7 @@
 """
 
 import sys
+import platform
 import logging
 import subprocess
 from pathlib import Path
@@ -38,9 +39,12 @@ def load_config(config_path: str = "config/config.yaml") -> dict:
 
 
 def _default_config() -> dict:
+    # Mac の場合はデフォルトを Mac 向けに調整
+    is_mac = platform.system() == "Darwin"
     return {
         # Whisper
-        "whisper_model": "large-v3",
+        # MacBook Pro 2017 (Intel CPU) では small を推奨
+        "whisper_model": "small" if is_mac else "large-v3",
 
         # フィラーカット
         "silence_threshold_sec": 0.4,
@@ -50,7 +54,8 @@ def _default_config() -> dict:
         # テロップ（発話）
         "caption_max_lines": 2,
         "caption_max_chars_per_line": 17,
-        "caption_font": "Noto Sans CJK JP",
+        # Mac: ヒラギノ（標準搭載）/ Linux: Noto Sans CJK JP
+        "caption_font": "Hiragino Kaku Gothic ProN" if is_mac else "Noto Sans CJK JP",
         "caption_fontsize": 72,
         "caption_outline_width": 4,
         "caption_position": "bottom_center",
@@ -164,11 +169,47 @@ def format_srt_timestamp(seconds: float) -> str:
 # ---------------------------------------------------------------------------
 
 def detect_japanese_font() -> str:
-    """システムで利用可能な日本語フォントを検出して返す。"""
+    """OS に応じて利用可能な日本語フォントを検出して返す。"""
+
+    if platform.system() == "Darwin":
+        return _detect_font_mac()
+    else:
+        return _detect_font_linux()
+
+
+def _detect_font_mac() -> str:
+    """Mac 向けフォント検出（ヒラギノ優先）。"""
+    # Mac 標準搭載フォントを優先順に試す
+    mac_candidates = [
+        "Hiragino Kaku Gothic ProN",
+        "HiraginoSans-W6",
+        "Hiragino Kaku Gothic Pro",
+        "HiraKakuProN-W6",
+    ]
+
+    font_dirs = [
+        Path("/System/Library/Fonts"),
+        Path("/Library/Fonts"),
+        Path.home() / "Library/Fonts",
+    ]
+
+    for font_name in mac_candidates:
+        # フォントファイルの存在チェック（ヒラギノは .ttc）
+        for d in font_dirs:
+            if not d.exists():
+                continue
+            for f in d.iterdir():
+                if "hiragino" in f.name.lower() or "hiragi" in f.name.lower():
+                    return font_name  # ヒラギノが存在すれば返す
+
+    return mac_candidates[0]  # 見つからなくても試みる
+
+
+def _detect_font_linux() -> str:
+    """Linux 向けフォント検出（Noto Sans 優先）。"""
     candidates = [
         "Noto Sans CJK JP",
         "Noto Sans JP",
-        "NotoSansCJK-Bold",
         "IPAGothic",
         "VL Gothic",
         "TakaoGothic",
