@@ -20,9 +20,15 @@ Phase 3 拡張ポイント（コメント参照）:
 """
 
 import sys
+import os
 import logging
 from pathlib import Path
 from datetime import datetime
+
+# main.py の場所を基準にカレントディレクトリを固定する
+# → どこから実行しても input/ output/ 等が正しく参照される
+os.chdir(Path(__file__).parent)
+sys.path.insert(0, str(Path(__file__).parent))
 
 from src.utils import load_config, setup_logging, ensure_directories
 from src.audio_extractor import AudioExtractor
